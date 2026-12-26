@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">BlazeDrop</string>
+    <string name="tagline_zero_pay">100% Free Diamonds • Earn By Playing</string>
+    <string name="sign_in_headline">DROP IN. EARN FREE DIAMONDS.</string>
+    <string name="sign_in_subtitle">Play tactical survival matches, complete daily missions, and unlock skins, boosters, and avatars without spending a dime.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_lobby">Lobby</string>
+    <string name="nav_missions">Earn</string>
+    <string name="nav_shop">Shop</string>
+    <string name="nav_vault">Vault</string>
+    <string name="deploy_match">DROP INTO MATCH</string>
+    <string name="sign_out">Sign Out</string>
+</resources>

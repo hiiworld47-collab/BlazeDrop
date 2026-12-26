@@ -1,0 +1,184 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 64));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.diamonds is int && data.diamonds >= 0 && data.diamonds <= 10000000 &&
+             data.lifetimeDiamondsEarned is int && data.lifetimeDiamondsEarned >= 0 && data.lifetimeDiamondsEarned <= 10000000 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000 &&
+             data.matchesWon is int && data.matchesWon >= 0 && data.matchesWon <= data.matchesPlayed &&
+             data.totalEliminations is int && data.totalEliminations >= 0 && data.totalEliminations <= 10000000 &&
+             data.cratesLooted is int && data.cratesLooted >= 0 && data.cratesLooted <= 10000000 &&
+             data.loginStreak is int && data.loginStreak >= 0 && data.loginStreak <= 7 &&
+             data.lastLoginDate is string && data.lastLoginDate.size() <= 16 &&
+             data.equippedSkinId is string && data.equippedSkinId.size() >= 1 && data.equippedSkinId.size() <= 40 &&
+             data.equippedAvatarId is string && data.equippedAvatarId.size() >= 1 && data.equippedAvatarId.size() <= 40 &&
+             isValidStringList(data.ownedSkins, 20) &&
+             isValidStringList(data.ownedAvatars, 20) &&
+             isValidStringList(data.claimedAchievements, 30) &&
+             data.boostDoubleDiamonds is int && data.boostDoubleDiamonds >= 0 && data.boostDoubleDiamonds <= 99 &&
+             data.boostTitaniumVest is int && data.boostTitaniumVest >= 0 && data.boostTitaniumVest <= 99 &&
+             data.boostRadarPulse is int && data.boostRadarPulse >= 0 && data.boostRadarPulse <= 99 &&
+             data.boostRapidReload is int && data.boostRapidReload >= 0 && data.boostRapidReload <= 99 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLedgerEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.source in ['DAILY_LOGIN', 'ACHIEVEMENT', 'MATCH_REWARD', 'SHOP_PURCHASE'] &&
+             data.amount is int && data.amount != 0 && data.amount >= -10000 && data.amount <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMatchRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.placement is int && data.placement >= 1 && data.placement <= 16 &&
+             data.totalPlayers is int && data.totalPlayers >= 2 && data.totalPlayers <= 16 &&
+             data.eliminations is int && data.eliminations >= 0 && data.eliminations <= 30 &&
+             data.cratesLooted is int && data.cratesLooted >= 0 && data.cratesLooted <= 20 &&
+             data.diamondsEarned is int && data.diamondsEarned >= 0 && data.diamondsEarned <= 1000 &&
+             data.survivalSeconds is int && data.survivalSeconds >= 0 && data.survivalSeconds <= 3600 &&
+             data.skinUsed is string && data.skinUsed.size() >= 1 && data.skinUsed.size() <= 40 &&
+             data.victory is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'diamonds', 'lifetimeDiamondsEarned',
+                         'matchesPlayed', 'matchesWon', 'totalEliminations', 'cratesLooted',
+                         'loginStreak', 'lastLoginDate', 'equippedSkinId', 'equippedAvatarId',
+                         'ownedSkins', 'ownedAvatars', 'claimedAchievements',
+                         'boostDoubleDiamonds', 'boostTitaniumVest', 'boostRadarPulse', 'boostRapidReload',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'diamonds', 'lifetimeDiamondsEarned',
+                         'matchesPlayed', 'matchesWon', 'totalEliminations', 'cratesLooted',
+                         'loginStreak', 'lastLoginDate', 'equippedSkinId', 'equippedAvatarId',
+                         'ownedSkins', 'ownedAvatars', 'claimedAchievements',
+                         'boostDoubleDiamonds', 'boostTitaniumVest', 'boostRadarPulse', 'boostRapidReload',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Claim daily login streak reward
+                         (incoming().diff(existing()).affectedKeys().hasOnly([
+                           'diamonds', 'lifetimeDiamondsEarned', 'loginStreak', 'lastLoginDate', 'updatedAt'
+                         ]) &&
+                          incoming().diamonds > existing().diamonds &&
+                          incoming().lifetimeDiamondsEarned > existing().lifetimeDiamondsEarned &&
+                          incoming().lastLoginDate != existing().lastLoginDate) ||
+                         // Action 2: Claim achievement milestone diamonds
+                         (incoming().diff(existing()).affectedKeys().hasOnly([
+                           'diamonds', 'lifetimeDiamondsEarned', 'claimedAchievements', 'updatedAt'
+                         ]) &&
+                          incoming().diamonds > existing().diamonds &&
+                          incoming().lifetimeDiamondsEarned > existing().lifetimeDiamondsEarned &&
+                          incoming().claimedAchievements.size() == existing().claimedAchievements.size() + 1) ||
+                         // Action 3: Record completed battle royale match & booster consumption
+                         (incoming().diff(existing()).affectedKeys().hasOnly([
+                           'diamonds', 'lifetimeDiamondsEarned', 'matchesPlayed', 'matchesWon',
+                           'totalEliminations', 'cratesLooted',
+                           'boostDoubleDiamonds', 'boostTitaniumVest', 'boostRadarPulse', 'boostRapidReload',
+                           'updatedAt'
+                         ]) &&
+                          incoming().matchesPlayed == existing().matchesPlayed + 1 &&
+                          incoming().diamonds >= existing().diamonds &&
+                          incoming().lifetimeDiamondsEarned >= existing().lifetimeDiamondsEarned) ||
+                         // Action 4: Spend free diamonds in Reward Shop (skin, avatar, or booster)
+                         (incoming().diff(existing()).affectedKeys().hasOnly([
+                           'diamonds', 'ownedSkins', 'ownedAvatars', 'equippedSkinId', 'equippedAvatarId',
+                           'boostDoubleDiamonds', 'boostTitaniumVest', 'boostRadarPulse', 'boostRapidReload',
+                           'updatedAt'
+                         ]) &&
+                          incoming().diamonds < existing().diamonds) ||
+                         // Action 5: Equip unlocked skin or avatar
+                         (incoming().diff(existing()).affectedKeys().hasOnly([
+                           'equippedSkinId', 'equippedAvatarId', 'updatedAt'
+                         ]) &&
+                          incoming().equippedSkinId in existing().ownedSkins &&
+                          incoming().equippedAvatarId in existing().ownedAvatars) ||
+                         // Action 6: Update player callsign
+                         (incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'updatedAt'
+                         ]))
+                       );
+
+      allow delete: if false;
+
+      match /diamond_ledger/{entryId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'source', 'amount', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'source', 'amount', 'createdAt']) &&
+                         isValidLedgerEntry(incoming(), userId);
+        allow update, delete: if false;
+      }
+
+      match /match_history/{matchId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(matchId);
+        allow create: if isOwner(userId) &&
+                         isValidId(matchId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'placement', 'totalPlayers', 'eliminations',
+                           'cratesLooted', 'diamondsEarned', 'survivalSeconds',
+                           'skinUsed', 'victory', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'placement', 'totalPlayers', 'eliminations',
+                           'cratesLooted', 'diamondsEarned', 'survivalSeconds',
+                           'skinUsed', 'victory', 'createdAt'
+                         ]) &&
+                         isValidMatchRecord(incoming(), userId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "BlazeDrop",
+  "description": "A tactical battle royale survival shooter where players earn free diamonds through matches, daily logins, and achievements to unlock cosmetic skins, boosters, and exclusive avatars.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

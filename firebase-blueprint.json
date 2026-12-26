@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player progression, free diamond wallet, daily login streak, stats, boosters, and owned cosmetics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player callsign displayed in the lobby and match feed."
+        },
+        "diamonds": {
+          "type": "integer",
+          "description": "Current free diamond balance earned from matches, logins, and achievements."
+        },
+        "lifetimeDiamondsEarned": {
+          "type": "integer",
+          "description": "Total free diamonds earned across all sources."
+        },
+        "matchesPlayed": {
+          "type": "integer",
+          "description": "Total survival matches completed."
+        },
+        "matchesWon": {
+          "type": "integer",
+          "description": "Total survival matches won in 1st place."
+        },
+        "totalEliminations": {
+          "type": "integer",
+          "description": "Total opponent eliminations across matches."
+        },
+        "cratesLooted": {
+          "type": "integer",
+          "description": "Total diamond supply crates looted in matches."
+        },
+        "loginStreak": {
+          "type": "integer",
+          "description": "Current consecutive daily login streak day (0-7)."
+        },
+        "lastLoginDate": {
+          "type": "string",
+          "description": "UTC date string (YYYY-MM-DD) of the last daily login reward claim."
+        },
+        "equippedSkinId": {
+          "type": "string",
+          "description": "Currently equipped cosmetic skin ID."
+        },
+        "equippedAvatarId": {
+          "type": "string",
+          "description": "Currently equipped exclusive avatar ID."
+        },
+        "ownedSkins": {
+          "type": "array",
+          "description": "List of unlocked cosmetic skin IDs."
+        },
+        "ownedAvatars": {
+          "type": "array",
+          "description": "List of unlocked exclusive avatar IDs."
+        },
+        "claimedAchievements": {
+          "type": "array",
+          "description": "List of claimed achievement IDs."
+        },
+        "boostDoubleDiamonds": {
+          "type": "integer",
+          "description": "Remaining match charges for 2x Diamond Surge booster."
+        },
+        "boostTitaniumVest": {
+          "type": "integer",
+          "description": "Remaining match charges for Titanium Exo-Shield booster."
+        },
+        "boostRadarPulse": {
+          "type": "integer",
+          "description": "Remaining match charges for Tactical Zone Radar booster."
+        },
+        "boostRapidReload": {
+          "type": "integer",
+          "description": "Remaining match charges for Overclocked Mag booster."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "diamonds",
+        "lifetimeDiamondsEarned",
+        "matchesPlayed",
+        "matchesWon",
+        "totalEliminations",
+        "cratesLooted",
+        "loginStreak",
+        "lastLoginDate",
+        "equippedSkinId",
+        "equippedAvatarId",
+        "ownedSkins",
+        "ownedAvatars",
+        "claimedAchievements",
+        "boostDoubleDiamonds",
+        "boostTitaniumVest",
+        "boostRadarPulse",
+        "boostRapidReload",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiamondLedgerEntry": {
+      "title": "DiamondLedgerEntry",
+      "description": "Immutable record of free diamonds earned or spent in the reward shop.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable description of the reward or purchase."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["DAILY_LOGIN", "ACHIEVEMENT", "MATCH_REWARD", "SHOP_PURCHASE"],
+          "description": "Category of diamond transaction."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Positive for free diamonds earned, negative for shop spend."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "title", "source", "amount", "createdAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable summary of a completed battle royale survival match.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "placement": {
+          "type": "integer",
+          "description": "Final placement rank (1 = victory)."
+        },
+        "totalPlayers": {
+          "type": "integer",
+          "description": "Total combatants in the match."
+        },
+        "eliminations": {
+          "type": "integer",
+          "description": "Number of opponents eliminated."
+        },
+        "cratesLooted": {
+          "type": "integer",
+          "description": "Diamond supply crates opened during the match."
+        },
+        "diamondsEarned": {
+          "type": "integer",
+          "description": "Total free diamonds earned in this match."
+        },
+        "survivalSeconds": {
+          "type": "integer",
+          "description": "Match survival duration in seconds."
+        },
+        "skinUsed": {
+          "type": "string",
+          "description": "Equipped skin ID used during the match."
+        },
+        "victory": {
+          "type": "boolean",
+          "description": "Whether the player won 1st place."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "placement",
+        "totalPlayers",
+        "eliminations",
+        "cratesLooted",
+        "diamondsEarned",
+        "survivalSeconds",
+        "skinUsed",
+        "victory",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated player profile, diamond wallet, streaks, boosters, and cosmetics."
+    },
+    "/users/{userId}/diamond_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/DiamondLedgerEntry" },
+      "description": "User-scoped immutable diamond transaction history."
+    },
+    "/users/{userId}/match_history/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "User-scoped immutable battle royale match history."
+    }
+  }
+}
